@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RestoU Connect — Tableau de bord</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <span class="logo-dot"></span>
+        <div>
+            <h1>RestoU Connect</h1>
+            <p class="subtitle">FST Sidi Bouzid · Binôme Yosra Elkamel &amp; Mays Alibi</p>
+        </div>
+    </div>
+    <div class="badges" id="config-badges">
+        <span class="badge">Chargement...</span>
+    </div>
+</header>
+
+<nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="overview">1. Vue globale &amp; Logs</button>
+    <button class="tab" data-tab="etudiant">2. Étudiant (gRPC)</button>
+    <button class="tab" data-tab="gestionnaire">3. Gestionnaire (RMI)</button>
+    <button class="tab" data-tab="tourniquet">4. Tourniquet (TCP/UDP)</button>
+    <button class="tab" data-tab="loadtest">5. Test de charge (D4)</button>
+</nav>
+
+<main class="container">
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="panel active">
+        <div class="grid-2">
+            <div class="card">
+                <h2>Paramètres du binôme &amp; Ports</h2>
+                <div class="kv-grid" id="params-grid"></div>
+                <div class="lan-box" id="lan-urls"></div>
+            </div>
+            <div class="card">
+                <h2>Menu du jour &amp; Tourniquets (UDP)</h2>
+                <div id="overview-menu" class="menu-box">Aucun menu publié pour l'instant.</div>
+                <h3>État des tourniquets (heartbeat 2s / hors-ligne 6s)</h3>
+                <div id="overview-turnstiles" class="turnstile-list"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Journaux &amp; Alertes temps réel (SSE)</h2>
+                <span class="sse-pill" id="sse-status">Connexion SSE...</span>
+            </div>
+            <div id="live-logs" class="log-box"></div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h2>Cartes persistées (<span id="cards-count">0</span>)</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr><th>ID</th><th>Étudiant</th><th>Solde</th><th>Achetés</th><th>Dispo</th></tr>
+                        </thead>
+                        <tbody id="overview-cards-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card">
+                <h2>Ventes du jour (<span id="sales-count">0</span>)</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr><th>Vente</th><th>Carte</th><th>Montant</th><th>Solde après</th><th>Heure</th></tr>
+                        </thead>
+                        <tbody id="overview-sales-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 2: ETUDIANT -->
+    <section id="tab-etudiant" class="panel">
+        <div class="grid-2">
+            <div class="card">
+                <h2>Consulter solde &amp; Menu (gRPC)</h2>
+                <form id="form-solde" class="form-stack">
+                    <label>ID Carte
+                        <input type="text" id="etu-solde-id" placeholder="ex: C001" required>
+                    </label>
+                    <div class="row-actions">
+                        <button type="submit" class="btn primary">Consulter solde</button>
+                        <button type="button" id="btn-test-deadline" class="btn secondary">Tester deadline 50ms</button>
+                        <button type="button" id="btn-test-notfound" class="btn secondary">Tester NOT_FOUND</button>
+                    </div>
+                </form>
+                <div id="etu-solde-result" class="result-box"></div>
+                <h3>Menu du jour reçu</h3>
+                <div id="etu-menu-box" class="menu-box">Aucun menu publié.</div>
+            </div>
+
+            <div class="card">
+                <h2>Acheter un ticket (0.200 DT · At-Most-Once A5)</h2>
+                <form id="form-acheter" class="form-stack">
+                    <label>ID Carte
+                        <input type="text" id="etu-achat-id" placeholder="ex: C001" required>
+                    </label>
+                    <label>requestId (UUID)
+                        <div class="input-with-btn">
+                            <input type="text" id="etu-request-id" placeholder="Généré automatiquement si vide">
+                            <button type="button" id="btn-new-uuid" class="btn secondary">Nouvel UUID</button>
+                        </div>
+                    </label>
+                    <div class="row-actions">
+                        <button type="submit" class="btn primary">Acheter ticket (0.200 DT)</button>
+                        <button type="button" id="btn-replay-uuid" class="btn warn">Rejouer dernier UUID (A5)</button>
+                    </div>
+                </form>
+                <div id="etu-achat-result" class="result-box"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 3: GESTIONNAIRE -->
+    <section id="tab-gestionnaire" class="panel">
+        <div class="grid-2">
+            <div class="card">
+                <h2>Créer &amp; Recharger une carte (RMI)</h2>
+                <form id="form-creer-carte" class="form-stack">
+                    <label>ID Carte <input type="text" id="gest-new-id" placeholder="ex: C001" required></label>
+                    <label>Nom étudiant <input type="text" id="gest-new-nom" placeholder="ex: Yosra Elkamel" required></label>
+                    <label>Solde initial (DT) <input type="number" step="0.1" min="0" id="gest-new-solde" value="2.200" required></label>
+                    <button type="submit" class="btn primary">Créer carte</button>
+                </form>
+                <hr class="sep">
+                <form id="form-recharger" class="form-stack">
+                    <label>ID Carte <input type="text" id="gest-rech-id" placeholder="ex: C001" required></label>
+                    <label>Montant à ajouter (DT) <input type="number" step="0.1" min="0.1" id="gest-rech-montant" value="1.000" required></label>
+                    <button type="submit" class="btn secondary">Recharger carte</button>
+                </form>
+                <div id="gest-carte-result" class="result-box"></div>
+            </div>
+
+            <div class="card">
+                <h2>Publier le menu &amp; Alertes RMI (A6)</h2>
+                <form id="form-menu" class="form-stack">
+                    <label>Entrée <input type="text" id="gest-entree" value="Salade tunisienne" required></label>
+                    <label>Plat principal <input type="text" id="gest-plat" value="Couscous agneau" required></label>
+                    <label>Dessert <input type="text" id="gest-dessert" value="Orange" required></label>
+                    <button type="submit" class="btn primary">Publier le menu du jour</button>
+                </form>
+                <div id="gest-menu-result" class="result-box"></div>
+                <div class="card-header" style="margin-top:1rem;">
+                    <h3>Alertes RMI reçues</h3>
+                    <button type="button" id="btn-toggle-alertes" class="btn secondary">Se désabonner</button>
+                </div>
+                <div id="gest-alerts-box" class="log-box compact"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 4: TOURNIQUET -->
+    <section id="tab-tourniquet" class="panel">
+        <div class="grid-2">
+            <div class="card">
+                <h2>Simuler un passage (TCP UTF-8)</h2>
+                <form id="form-tourniquet" class="form-stack">
+                    <label>ID Carte (envoie PASSAGE &lt;carte&gt;)
+                        <input type="text" id="tourn-carte" placeholder="ex: C001">
+                    </label>
+                    <label>Ou commande brute (ex: PING, PASSAGE)
+                        <input type="text" id="tourn-raw" placeholder="Laisser vide pour PASSAGE <carte>">
+                    </label>
+                    <div class="row-actions">
+                        <button type="submit" class="btn primary">Envoyer sur TCP</button>
+                        <button type="button" id="btn-tourn-invalid" class="btn warn">Tester commande invalide (PING)</button>
+                    </div>
+                </form>
+                <div id="tourn-result" class="result-box"></div>
+            </div>
+            <div class="card">
+                <h2>Supervision UDP des tourniquets</h2>
+                <p class="muted">Les tourniquets CLI (<code>mvn -pl tourniquet exec:java -Dexec.args="T1"</code>) envoient un datagramme UDP <code>HEARTBEAT;T1</code> toutes les 2 s. Arrêtez-en un pour observer le passage hors-ligne après 6 s.</p>
+                <div id="tourn-status-list" class="turnstile-list"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 5: LOAD TEST D4 -->
+    <section id="tab-loadtest" class="panel">
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2>Défi D4 — Test de charge (500 clients sur threads virtuels)</h2>
+                    <p class="muted">Lance 500 requêtes gRPC <code>AcheterTicket</code> simultanées sur 100 cartes (incluant 100 rejeux <code>requestId</code> A5 et des dépassements <code>Lmax</code> A3), puis vérifie la cohérence comptable.</p>
+                </div>
+                <button type="button" id="btn-run-loadtest" class="btn primary">Lancer 500 clients virtuels</button>
+            </div>
+            <div id="loadtest-metrics" class="kpi-grid"></div>
+            <div id="loadtest-consistency" class="result-box"></div>
+        </div>
+    </section>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>
