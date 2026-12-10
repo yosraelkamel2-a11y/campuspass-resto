@@ -1,12 +1,16 @@
 (() => {
     const state = { lastCardId: "", lastRequestId: "", managerSubscribed: true };
 
-    // Navigation par onglets
+    // Navigation par onglets (sidebar)
     document.querySelectorAll(".tab").forEach(btn => {
         btn.addEventListener("click", () => {
-            document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+            document.querySelectorAll(".tab").forEach(t => {
+                t.classList.remove("active");
+                t.setAttribute("aria-selected", "false");
+            });
             document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
             btn.classList.add("active");
+            btn.setAttribute("aria-selected", "true");
             document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
         });
     });
@@ -28,12 +32,40 @@
         el.className = "result-box " + (isOk ? "ok" : "err");
     }
 
+    function mapLogLevel(evt) {
+        const lvl = (evt.level || "INFO").toUpperCase();
+        if (lvl === "WARN" || lvl === "ERR") return lvl;
+        const msg = (evt.message || "").toUpperCase();
+        if (msg.includes("OK") || msg.includes("CREEE") || msg.includes("ACHETE") || msg.includes("PUBLIE")) {
+            return "SUCCESS";
+        }
+        return "INFO";
+    }
+
+    function createLogElement(evt) {
+        const cls = mapLogLevel(evt);
+        const line = document.createElement("div");
+        line.className = "log-line " + cls;
+
+        const ts = document.createElement("span");
+        ts.className = "log-ts";
+        ts.textContent = (evt.timestamp || "").split(" ")[1] || evt.timestamp || "";
+
+        const badge = document.createElement("span");
+        badge.className = "log-badge";
+        badge.textContent = evt.category || "SYS";
+
+        const msg = document.createElement("span");
+        msg.className = "log-msg";
+        msg.textContent = evt.message || "";
+
+        line.append(ts, badge, msg);
+        return line;
+    }
+
     function appendLog(evt) {
         const box = document.getElementById("live-logs");
-        const line = document.createElement("div");
-        line.className = "log-line " + evt.level;
-        line.textContent = `[${evt.timestamp}] [${evt.category}] ${evt.message}`;
-        box.prepend(line);
+        box.prepend(createLogElement(evt));
         while (box.children.length > 150) {
             box.removeChild(box.lastChild);
         }
@@ -41,13 +73,65 @@
 
     function renderTurnstiles(list, targetId) {
         const el = document.getElementById(targetId);
+        if (!el) return;
         if (!list || list.length === 0) {
             el.innerHTML = '<span class="muted">Aucun tourniquet UDP détecté pour le moment.</span>';
             return;
         }
         el.innerHTML = list.map(t =>
-            `<span class="turn-pill ${t.online ? "online" : "offline"}">${t.id} · ${t.online ? "EN LIGNE" : "HORS LIGNE"} (${Math.round(t.ageMs / 1000)}s)</span>`
+            `<span class="turn-pill ${t.online ? "online" : "offline"}"><span class="turn-dot"></span>${t.id} &middot; ${t.online ? "ONLINE" : "OFFLINE"} (${Math.round(t.ageMs / 1000)}s)</span>`
         ).join("");
+    }
+
+    function renderTurnstileGates(list) {
+        const el = document.getElementById("tourn-gates-grid");
+        if (!el) return;
+        const items = (list && list.length > 0) ? list : [
+            { id: "T1", online: false, ageMs: 0 },
+            { id: "T2", online: false, ageMs: 0 }
+        ];
+        el.innerHTML = items.map(t => `
+            <div class="gate-card ${t.online ? "online" : "offline"}">
+                <div style="font-weight:700;">Tourniquet ${t.id}</div>
+                <svg class="gate-svg" viewBox="0 0 64 64" fill="none">
+                    <rect x="10" y="16" width="14" height="38" rx="3" fill="#1E293B" stroke="#64748B" stroke-width="2"/>
+                    <rect x="40" y="16" width="14" height="38" rx="3" fill="#1E293B" stroke="#64748B" stroke-width="2"/>
+                    <circle cx="17" cy="24" r="3.5" fill="${t.online ? "#10B981" : "#F43F5E"}"/>
+                    <circle cx="47" cy="24" r="3.5" fill="${t.online ? "#10B981" : "#F43F5E"}"/>
+                    <line x1="24" y1="30" x2="40" y2="30" stroke="${t.online ? "#22D3EE" : "#94A3B8"}" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="24" y1="38" x2="36" y2="48" stroke="#64748B" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                <div class="gate-status-btn">${t.online ? "En ligne · Accès autorisé" : "Hors ligne / En attente"}</div>
+            </div>
+        `).join("");
+    }
+
+    function renderMenuHtml(menu) {
+        if (!menu) return "Aucun menu publié pour l'instant.";
+        return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;">
+                <strong>Menu du ${menu.dateJour}</strong>
+                <span class="mini-tag">Publié à ${menu.horodatagePublication}</span>
+            </div>
+            <div class="menu-courses">
+                <div class="menu-course"><small>Entrée</small><strong>${menu.entree}</strong></div>
+                <div class="menu-course"><small>Plat principal</small><strong>${menu.platPrincipal}</strong></div>
+                <div class="menu-course"><small>Dessert</small><strong>${menu.dessert}</strong></div>
+            </div>
+        `;
+    }
+
+    function updateVirtualStudentCard(name, id, balanceDt, bought, lmax, avail, lowAlert) {
+        document.getElementById("virt-card-name").textContent = name || "Étudiant";
+        document.getElementById("virt-card-id").textContent = "ID : " + (id || "—");
+        document.getElementById("virt-card-balance").textContent = Number(balanceDt).toFixed(3) + " DT";
+        document.getElementById("virt-card-meta").textContent = `Tickets aujourd'hui : ${bought}/${lmax} · Dispo : ${avail}`;
+        const banner = document.getElementById("etu-low-balance-banner");
+        if (lowAlert) {
+            banner.classList.remove("hidden");
+        } else {
+            banner.classList.add("hidden");
+        }
     }
 
     async function refreshState() {
@@ -57,56 +141,59 @@
             state.managerSubscribed = data.managerSubscribed;
 
             document.getElementById("config-badges").innerHTML = `
-                <span class="badge ok">Binôme G0${cfg.binomeN} (${cfg.variant})</span>
+                <span class="badge ok">G0${cfg.binomeN} (${cfg.variant})</span>
                 <span class="badge">Lmax=${cfg.lmax}</span>
                 <span class="badge">S=${cfg.seuilAlerteDt.toFixed(3)} DT</span>
                 <span class="badge">Ports ${cfg.tcpPort}–${cfg.grpcPort}</span>
             `;
 
+            const totalBalance = (data.cartes || []).reduce((acc, c) => acc + Number(c.soldeDt || 0), 0);
+            const onlineTurnstiles = (data.turnstiles || []).filter(t => t.online).length;
+            document.getElementById("kpi-cards").textContent = data.cartes.length;
+            document.getElementById("kpi-sales").textContent = data.ventes.length;
+            document.getElementById("kpi-total-balance").textContent = totalBalance.toFixed(3) + " DT";
+            document.getElementById("kpi-turnstiles").textContent = `${onlineTurnstiles} / ${(data.turnstiles || []).length}`;
+            document.getElementById("sys-variant-tag").textContent = `Binôme G0${cfg.binomeN} · ${cfg.variant}`;
+            document.getElementById("sys-ports-summary").textContent = `TCP ${cfg.tcpPort} · UDP ${cfg.udpPort} · RMI ${cfg.rmiPort} · gRPC ${cfg.grpcPort}`;
+
             document.getElementById("params-grid").innerHTML = `
                 <div class="kv-item"><div class="k">Binôme / Variante</div><div class="v">n=${cfg.binomeN} (${cfg.variant})</div></div>
-                <div class="kv-item"><div class="k">Plafond Lmax</div><div class="v">${cfg.lmax} tickets/jour</div></div>
-                <div class="kv-item"><div class="k">Seuil S / Prix</div><div class="v">${cfg.seuilAlerteDt.toFixed(3)} / ${cfg.prixTicketDt.toFixed(3)} DT</div></div>
-                <div class="kv-item"><div class="k">TCP / UDP</div><div class="v">${cfg.tcpPort} / ${cfg.udpPort}</div></div>
-                <div class="kv-item"><div class="k">RMI / gRPC</div><div class="v">${cfg.rmiPort} / ${cfg.grpcPort}</div></div>
+                <div class="kv-item"><div class="k">Plafond Lmax</div><div class="v">${cfg.lmax} tickets/j</div></div>
+                <div class="kv-item"><div class="k">Seuil S / Prix</div><div class="v">${cfg.seuilAlerteDt.toFixed(3)} / ${cfg.prixTicketDt.toFixed(3)}</div></div>
                 <div class="kv-item"><div class="k">Délai simulé</div><div class="v">${cfg.simulatedDelayMs} ms</div></div>
             `;
 
             document.getElementById("lan-urls").innerHTML = data.lanUrls.length
-                ? `Accès mobile (même Wi-Fi) : ${data.lanUrls.map(u => `<code>${u}</code>`).join(" · ")}`
+                ? `Accès mobile (Wi-Fi) :<br>${data.lanUrls.map(u => `<code>${u}</code>`).join(" ")}`
                 : "";
 
-            const menuHtml = data.menu
-                ? `<strong>${data.menu.dateJour}</strong> — Entrée : ${data.menu.entree} | Plat : ${data.menu.platPrincipal} | Dessert : ${data.menu.dessert} <span class="muted">(${data.menu.horodatagePublication})</span>`
-                : "Aucun menu publié pour l'instant.";
+            const menuHtml = renderMenuHtml(data.menu);
             document.getElementById("overview-menu").innerHTML = menuHtml;
             document.getElementById("etu-menu-box").innerHTML = menuHtml;
 
             renderTurnstiles(data.turnstiles, "overview-turnstiles");
             renderTurnstiles(data.turnstiles, "tourn-status-list");
+            renderTurnstileGates(data.turnstiles);
 
             document.getElementById("cards-count").textContent = data.cartes.length;
             document.getElementById("overview-cards-body").innerHTML = data.cartes.slice(0, 50).map(c =>
-                `<tr><td>${c.idCarte}</td><td>${c.nomEtudiant}</td><td>${c.soldeDt.toFixed(3)} DT</td><td>${c.ticketsAchetesJour}</td><td>${c.ticketsDisponibles}</td></tr>`
+                `<tr><td><strong>${c.idCarte}</strong></td><td>${c.nomEtudiant}</td><td>${c.soldeDt.toFixed(3)} DT</td><td>${c.ticketsAchetesJour}</td><td>${c.ticketsDisponibles}</td></tr>`
             ).join("");
 
             document.getElementById("sales-count").textContent = data.ventes.length;
             document.getElementById("overview-sales-body").innerHTML = data.ventes.slice(-30).reverse().map(v =>
-                `<tr><td>${v.idVente}</td><td>${v.idCarte}</td><td>${v.montantDt.toFixed(3)}</td><td>${v.soldeApresDt.toFixed(3)}</td><td>${v.horodatage.split(" ")[1] || v.horodatage}</td></tr>`
+                `<tr><td><strong>${v.idVente}</strong></td><td>${v.idCarte}</td><td>${v.montantDt.toFixed(3)}</td><td>${v.soldeApresDt.toFixed(3)}</td><td>${v.horodatage.split(" ")[1] || v.horodatage}</td></tr>`
             ).join("");
 
             const alertsBox = document.getElementById("gest-alerts-box");
-            alertsBox.innerHTML = (data.managerAlerts || []).map(a => `<div class="log-line WARN">${a}</div>`).join("") || '<span class="muted">Aucune alerte reçue.</span>';
+            alertsBox.innerHTML = (data.managerAlerts || []).map(a =>
+                `<div class="log-line WARN"><span class="log-badge">RMI</span><span class="log-msg">${a}</span></div>`
+            ).join("") || '<span class="muted">Aucune alerte reçue.</span>';
             document.getElementById("btn-toggle-alertes").textContent = state.managerSubscribed ? "Se désabonner" : "Se réabonner";
 
             const logBox = document.getElementById("live-logs");
             if (logBox.children.length === 0 && data.events) {
-                [...data.events].reverse().forEach(evt => {
-                    const line = document.createElement("div");
-                    line.className = "log-line " + evt.level;
-                    line.textContent = `[${evt.timestamp}] [${evt.category}] ${evt.message}`;
-                    logBox.appendChild(line);
-                });
+                [...data.events].reverse().forEach(evt => logBox.appendChild(createLogElement(evt)));
             }
         } catch (err) {
             console.error(err);
@@ -117,14 +204,20 @@
     function connectSse() {
         const pill = document.getElementById("sse-status");
         const es = new EventSource("/api/events");
-        es.onopen = () => { pill.textContent = "Connecté (temps réel)"; pill.className = "sse-pill live"; };
+        es.onopen = () => {
+            pill.innerHTML = '<span class="pulse-dot"></span>Connexion en direct';
+            pill.className = "sse-pill live";
+        };
         es.onmessage = e => {
             try {
                 appendLog(JSON.parse(e.data));
                 refreshState();
             } catch (_) {}
         };
-        es.onerror = () => { pill.textContent = "Reconnexion SSE..."; pill.className = "sse-pill"; };
+        es.onerror = () => {
+            pill.innerHTML = '<span class="pulse-dot"></span>Reconnexion SSE...';
+            pill.className = "sse-pill";
+        };
     }
 
     // Etudiant (gRPC)
@@ -134,6 +227,7 @@
         const r = await api("/api/etudiant/solde", "POST", { idCarte });
         if (r.ok) {
             const d = r.data;
+            updateVirtualStudentCard(d.nomEtudiant, d.idCarte, d.soldeDt, d.ticketsAchetesJour, d.lmax, d.ticketsDisponibles, d.alerteSoldeFaible);
             setResult("etu-solde-result",
                 `Carte ${d.idCarte} (${d.nomEtudiant}) | Solde: ${d.soldeDt.toFixed(3)} DT | Achetés: ${d.ticketsAchetesJour}/${d.lmax} | Dispo: ${d.ticketsDisponibles}${d.alerteSoldeFaible ? " [ALERTE SOLDE < S]" : ""}`, true);
         } else {
@@ -163,6 +257,7 @@
             state.lastCardId = d.idCarte;
             state.lastRequestId = d.requestId;
             document.getElementById("etu-request-id").value = d.requestId;
+            updateVirtualStudentCard("Étudiant", d.idCarte, d.soldeApresDt, d.ticketsAchetesJour, d.lmax, d.ticketsDisponibles, d.alerteSoldeFaible);
             setResult("etu-achat-result",
                 `${d.message}\nvente=${d.idVente} | req=${d.requestId}\ntickets=${d.ticketsAchetesJour}/${d.lmax} | dispo=${d.ticketsDisponibles} | dejaTraite=${d.dejaTraite}${d.alerteSoldeFaible ? " [ALERTE SOLDE FAIBLE]" : ""}`, true);
             refreshState();
@@ -256,12 +351,25 @@
     // Load Test D4
     document.getElementById("btn-run-loadtest").addEventListener("click", async btn => {
         const b = btn.currentTarget;
+        const bar = document.getElementById("d4-progress-bar");
+        const gaugeCircle = document.getElementById("d4-gauge-circle");
+        const gaugeVal = document.getElementById("d4-gauge-val");
+
         b.disabled = true;
-        b.textContent = "Exécution des 500 clients en cours...";
+        bar.style.width = "65%";
+        const labelSpan = b.querySelector("span");
+        if (labelSpan) labelSpan.textContent = "Exécution des 500 clients en cours...";
         try {
             const r = await api("/api/loadtest", "POST", {});
             if (r.ok) {
                 const d = r.data;
+                bar.style.width = "100%";
+                const pct = d.totalRequests > 0 ? Math.round(((d.totalRequests - d.errors) / d.totalRequests) * 100) : 100;
+                const circumference = 314.16;
+                gaugeCircle.style.strokeDashoffset = (circumference * (1 - pct / 100)).toFixed(2);
+                gaugeCircle.style.stroke = d.consistencyOk ? "#10B981" : "#F43F5E";
+                gaugeVal.textContent = pct + "%";
+
                 document.getElementById("loadtest-metrics").innerHTML = `
                     <div class="kv-item"><div class="k">Total requêtes</div><div class="v">${d.totalRequests}</div></div>
                     <div class="kv-item"><div class="k">Achats réussis</div><div class="v">${d.succeeded}</div></div>
@@ -277,11 +385,12 @@
                     d.consistencyOk);
                 refreshState();
             } else {
+                bar.style.width = "0%";
                 setResult("loadtest-consistency", r.data.error, false);
             }
         } finally {
             b.disabled = false;
-            b.textContent = "Lancer 500 clients virtuels";
+            if (labelSpan) labelSpan.textContent = "Lancer 500 clients virtuels";
         }
     });
 

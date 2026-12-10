@@ -3,204 +3,433 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RestoU Connect — Tableau de bord</title>
+    <title>RestoU Connect — Smart Campus Dining</title>
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="topbar">
-    <div class="brand">
-        <span class="logo-dot"></span>
-        <div>
-            <h1>RestoU Connect</h1>
-            <p class="subtitle">FST Sidi Bouzid · Binôme Yosra Elkamel &amp; Mays Alibi</p>
-        </div>
-    </div>
-    <div class="badges" id="config-badges">
-        <span class="badge">Chargement...</span>
-    </div>
-</header>
+<!-- Arriere-plan lumineux abstrait -->
+<div class="bg-canvas" aria-hidden="true">
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+    <div class="bg-grid"></div>
+</div>
 
-<nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="overview">1. Vue globale &amp; Logs</button>
-    <button class="tab" data-tab="etudiant">2. Étudiant (gRPC)</button>
-    <button class="tab" data-tab="gestionnaire">3. Gestionnaire (RMI)</button>
-    <button class="tab" data-tab="tourniquet">4. Tourniquet (TCP/UDP)</button>
-    <button class="tab" data-tab="loadtest">5. Test de charge (D4)</button>
-</nav>
-
-<main class="container">
-    <!-- TAB 1: OVERVIEW -->
-    <section id="tab-overview" class="panel active">
-        <div class="grid-2">
-            <div class="card">
-                <h2>Paramètres du binôme &amp; Ports</h2>
-                <div class="kv-grid" id="params-grid"></div>
-                <div class="lan-box" id="lan-urls"></div>
+<div class="app-shell">
+    <!-- Sidebar Gauche -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
+                    <line x1="6" y1="17" x2="18" y2="17"/>
+                </svg>
             </div>
-            <div class="card">
-                <h2>Menu du jour &amp; Tourniquets (UDP)</h2>
-                <div id="overview-menu" class="menu-box">Aucun menu publié pour l'instant.</div>
-                <h3>État des tourniquets (heartbeat 2s / hors-ligne 6s)</h3>
-                <div id="overview-turnstiles" class="turnstile-list"></div>
+            <div>
+                <div class="brand-name">RestOU <span>Connect</span></div>
+                <div class="brand-tag">Smart Campus Dining</div>
             </div>
         </div>
 
-        <div class="card">
-            <div class="card-header">
-                <h2>Journaux &amp; Alertes temps réel (SSE)</h2>
-                <span class="sse-pill" id="sse-status">Connexion SSE...</span>
-            </div>
-            <div id="live-logs" class="log-box"></div>
-        </div>
+        <nav class="side-nav" role="tablist" aria-label="Navigation principale">
+            <button class="tab active" data-tab="overview" role="tab" aria-selected="true">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Vue globale &amp; Logs</span>
+            </button>
+            <button class="tab" data-tab="etudiant" role="tab" aria-selected="false">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                <span>Étudiant (gRPC)</span>
+            </button>
+            <button class="tab" data-tab="gestionnaire" role="tab" aria-selected="false">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Gestionnaire (RMI)</span>
+            </button>
+            <button class="tab" data-tab="tourniquet" role="tab" aria-selected="false">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Tourniquet (TCP/UDP)</span>
+            </button>
+            <button class="tab" data-tab="loadtest" role="tab" aria-selected="false">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>Test de charge (D4)</span>
+            </button>
+        </nav>
 
-        <div class="grid-2">
-            <div class="card">
-                <h2>Cartes persistées (<span id="cards-count">0</span>)</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                        <tr><th>ID</th><th>Étudiant</th><th>Solde</th><th>Achetés</th><th>Dispo</th></tr>
-                        </thead>
-                        <tbody id="overview-cards-body"></tbody>
-                    </table>
+        <div class="sidebar-footer">
+            <div class="lan-sidebar" id="lan-urls"></div>
+            <div class="binome-card">
+                <div class="avatar-stack">
+                    <span class="avatar a1">YE</span>
+                    <span class="avatar a2">MA</span>
                 </div>
-            </div>
-            <div class="card">
-                <h2>Ventes du jour (<span id="sales-count">0</span>)</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                        <tr><th>Vente</th><th>Carte</th><th>Montant</th><th>Solde après</th><th>Heure</th></tr>
-                        </thead>
-                        <tbody id="overview-sales-body"></tbody>
-                    </table>
+                <div class="binome-info">
+                    <div class="binome-names">Yosra &amp; Mays</div>
+                    <div class="binome-role"><span class="online-dot"></span>FST Sidi Bouzid</div>
                 </div>
             </div>
         </div>
-    </section>
+    </aside>
 
-    <!-- TAB 2: ETUDIANT -->
-    <section id="tab-etudiant" class="panel">
-        <div class="grid-2">
-            <div class="card">
-                <h2>Consulter solde &amp; Menu (gRPC)</h2>
-                <form id="form-solde" class="form-stack">
-                    <label>ID Carte
-                        <input type="text" id="etu-solde-id" placeholder="ex: C001" required>
-                    </label>
-                    <div class="row-actions">
-                        <button type="submit" class="btn primary">Consulter solde</button>
-                        <button type="button" id="btn-test-deadline" class="btn secondary">Tester deadline 50ms</button>
-                        <button type="button" id="btn-test-notfound" class="btn secondary">Tester NOT_FOUND</button>
-                    </div>
-                </form>
-                <div id="etu-solde-result" class="result-box"></div>
-                <h3>Menu du jour reçu</h3>
-                <div id="etu-menu-box" class="menu-box">Aucun menu publié.</div>
+    <!-- Contenu principal -->
+    <div class="main-wrap">
+        <!-- Hero Banner -->
+        <header class="hero-banner">
+            <div class="hero-left">
+                <div class="hero-greeting">Bienvenue sur RestOU Connect</div>
+                <p class="hero-sub">Plateforme répartie du restaurant universitaire &middot; Binôme <strong>Yosra Elkamel &amp; Mays Alibi</strong></p>
             </div>
+            <div class="hero-right">
+                <span class="server-pill" id="server-status-pill"><span class="pulse-dot"></span>Serveur : En ligne</span>
+                <div class="badges" id="config-badges">
+                    <span class="badge">Chargement...</span>
+                </div>
+            </div>
+        </header>
 
-            <div class="card">
-                <h2>Acheter un ticket (0.200 DT · At-Most-Once A5)</h2>
-                <form id="form-acheter" class="form-stack">
-                    <label>ID Carte
-                        <input type="text" id="etu-achat-id" placeholder="ex: C001" required>
-                    </label>
-                    <label>requestId (UUID)
-                        <div class="input-with-btn">
-                            <input type="text" id="etu-request-id" placeholder="Généré automatiquement si vide">
-                            <button type="button" id="btn-new-uuid" class="btn secondary">Nouvel UUID</button>
+        <main class="container">
+            <!-- TAB 1: OVERVIEW -->
+            <section id="tab-overview" class="panel active">
+                <div class="kpi-strip">
+                    <div class="stat-card kpi-blue">
+                        <div class="stat-top">
+                            <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+                            <div><div class="stat-label">Cartes actives</div><div class="stat-value" id="kpi-cards">0</div></div>
                         </div>
-                    </label>
-                    <div class="row-actions">
-                        <button type="submit" class="btn primary">Acheter ticket (0.200 DT)</button>
-                        <button type="button" id="btn-replay-uuid" class="btn warn">Rejouer dernier UUID (A5)</button>
+                        <svg class="sparkline" viewBox="0 0 120 26" fill="none"><path d="M2 22 C22 18, 36 10, 56 14 C76 18, 92 6, 118 4" stroke="#4F8CFF" stroke-width="2.2" stroke-linecap="round"/></svg>
                     </div>
-                </form>
-                <div id="etu-achat-result" class="result-box"></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- TAB 3: GESTIONNAIRE -->
-    <section id="tab-gestionnaire" class="panel">
-        <div class="grid-2">
-            <div class="card">
-                <h2>Créer &amp; Recharger une carte (RMI)</h2>
-                <form id="form-creer-carte" class="form-stack">
-                    <label>ID Carte <input type="text" id="gest-new-id" placeholder="ex: C001" required></label>
-                    <label>Nom étudiant <input type="text" id="gest-new-nom" placeholder="ex: Yosra Elkamel" required></label>
-                    <label>Solde initial (DT) <input type="number" step="0.1" min="0" id="gest-new-solde" value="2.200" required></label>
-                    <button type="submit" class="btn primary">Créer carte</button>
-                </form>
-                <hr class="sep">
-                <form id="form-recharger" class="form-stack">
-                    <label>ID Carte <input type="text" id="gest-rech-id" placeholder="ex: C001" required></label>
-                    <label>Montant à ajouter (DT) <input type="number" step="0.1" min="0.1" id="gest-rech-montant" value="1.000" required></label>
-                    <button type="submit" class="btn secondary">Recharger carte</button>
-                </form>
-                <div id="gest-carte-result" class="result-box"></div>
-            </div>
-
-            <div class="card">
-                <h2>Publier le menu &amp; Alertes RMI (A6)</h2>
-                <form id="form-menu" class="form-stack">
-                    <label>Entrée <input type="text" id="gest-entree" value="Salade tunisienne" required></label>
-                    <label>Plat principal <input type="text" id="gest-plat" value="Couscous agneau" required></label>
-                    <label>Dessert <input type="text" id="gest-dessert" value="Orange" required></label>
-                    <button type="submit" class="btn primary">Publier le menu du jour</button>
-                </form>
-                <div id="gest-menu-result" class="result-box"></div>
-                <div class="card-header" style="margin-top:1rem;">
-                    <h3>Alertes RMI reçues</h3>
-                    <button type="button" id="btn-toggle-alertes" class="btn secondary">Se désabonner</button>
-                </div>
-                <div id="gest-alerts-box" class="log-box compact"></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- TAB 4: TOURNIQUET -->
-    <section id="tab-tourniquet" class="panel">
-        <div class="grid-2">
-            <div class="card">
-                <h2>Simuler un passage (TCP UTF-8)</h2>
-                <form id="form-tourniquet" class="form-stack">
-                    <label>ID Carte (envoie PASSAGE &lt;carte&gt;)
-                        <input type="text" id="tourn-carte" placeholder="ex: C001">
-                    </label>
-                    <label>Ou commande brute (ex: PING, PASSAGE)
-                        <input type="text" id="tourn-raw" placeholder="Laisser vide pour PASSAGE <carte>">
-                    </label>
-                    <div class="row-actions">
-                        <button type="submit" class="btn primary">Envoyer sur TCP</button>
-                        <button type="button" id="btn-tourn-invalid" class="btn warn">Tester commande invalide (PING)</button>
+                    <div class="stat-card kpi-violet">
+                        <div class="stat-top">
+                            <div class="stat-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg></div>
+                            <div><div class="stat-label">Tickets vendus</div><div class="stat-value" id="kpi-sales">0</div></div>
+                        </div>
+                        <svg class="sparkline" viewBox="0 0 120 26" fill="none"><path d="M2 20 L24 16 L46 18 L68 10 L90 12 L118 5" stroke="#8B5CF6" stroke-width="2.2" stroke-linecap="round"/></svg>
                     </div>
-                </form>
-                <div id="tourn-result" class="result-box"></div>
-            </div>
-            <div class="card">
-                <h2>Supervision UDP des tourniquets</h2>
-                <p class="muted">Les tourniquets CLI (<code>mvn -pl tourniquet exec:java -Dexec.args="T1"</code>) envoient un datagramme UDP <code>HEARTBEAT;T1</code> toutes les 2 s. Arrêtez-en un pour observer le passage hors-ligne après 6 s.</p>
-                <div id="tourn-status-list" class="turnstile-list"></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- TAB 5: LOAD TEST D4 -->
-    <section id="tab-loadtest" class="panel">
-        <div class="card">
-            <div class="card-header">
-                <div>
-                    <h2>Défi D4 — Test de charge (500 clients sur threads virtuels)</h2>
-                    <p class="muted">Lance 500 requêtes gRPC <code>AcheterTicket</code> simultanées sur 100 cartes (incluant 100 rejeux <code>requestId</code> A5 et des dépassements <code>Lmax</code> A3), puis vérifie la cohérence comptable.</p>
+                    <div class="stat-card kpi-emerald">
+                        <div class="stat-top">
+                            <div class="stat-icon emerald"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+                            <div><div class="stat-label">Solde total</div><div class="stat-value" id="kpi-total-balance">0.000 DT</div></div>
+                        </div>
+                        <svg class="sparkline" viewBox="0 0 120 26" fill="none"><path d="M2 22 C28 20, 48 14, 72 15 C92 16, 106 8, 118 4" stroke="#10B981" stroke-width="2.2" stroke-linecap="round"/></svg>
+                    </div>
+                    <div class="stat-card kpi-cyan">
+                        <div class="stat-top">
+                            <div class="stat-icon cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg></div>
+                            <div><div class="stat-label">Tourniquets en ligne</div><div class="stat-value" id="kpi-turnstiles">0 / 0</div></div>
+                        </div>
+                        <svg class="sparkline" viewBox="0 0 120 26" fill="none"><path d="M2 14 L30 14 L42 6 L54 20 L66 14 L118 14" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"/></svg>
+                    </div>
                 </div>
-                <button type="button" id="btn-run-loadtest" class="btn primary">Lancer 500 clients virtuels</button>
-            </div>
-            <div id="loadtest-metrics" class="kpi-grid"></div>
-            <div id="loadtest-consistency" class="result-box"></div>
-        </div>
-    </section>
-</main>
+
+                <div class="bento-3">
+                    <div class="card glass">
+                        <div class="card-header">
+                            <div class="card-title-row" style="margin:0">
+                                <span class="card-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></span>
+                                <h2>Menu du jour</h2>
+                            </div>
+                            <span class="mini-tag">Prix : 0.200 DT</span>
+                        </div>
+                        <div id="overview-menu" class="menu-box">Aucun menu publié pour l'instant.</div>
+                    </div>
+
+                    <div class="card glass system-card">
+                        <div class="card-header">
+                            <h2>État du système</h2>
+                            <span class="mini-tag" id="sys-variant-tag">V1</span>
+                        </div>
+                        <div class="system-ok-ring">
+                            <div class="ok-circle">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                            <div>
+                                <div class="ok-title">Tout fonctionne !</div>
+                                <div class="muted" id="sys-ports-summary">TCP &middot; UDP &middot; RMI &middot; gRPC</div>
+                            </div>
+                        </div>
+                        <div id="overview-turnstiles" class="turnstile-list" style="margin-top:0.85rem;"></div>
+                    </div>
+
+                    <div class="card glass">
+                        <div class="card-header">
+                            <h2>Paramètres du binôme</h2>
+                            <span class="mini-tag">Config</span>
+                        </div>
+                        <div class="kv-grid" id="params-grid"></div>
+                    </div>
+                </div>
+
+                <div class="card glass terminal-card">
+                    <div class="card-header">
+                        <div class="terminal-title">
+                            <div class="win-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                            <h2>Journaux temps réel</h2>
+                        </div>
+                        <span class="sse-pill" id="sse-status"><span class="pulse-dot"></span>Connexion SSE...</span>
+                    </div>
+                    <div id="live-logs" class="log-box terminal-body"></div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card glass">
+                        <div class="card-header">
+                            <h2>Cartes persistées (<span id="cards-count">0</span>)</h2>
+                            <span class="mini-tag">CSV UTF-8</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr><th>ID</th><th>Étudiant</th><th>Solde</th><th>Achetés</th><th>Dispo</th></tr>
+                                </thead>
+                                <tbody id="overview-cards-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card glass">
+                        <div class="card-header">
+                            <h2>Ventes du jour (<span id="sales-count">0</span>)</h2>
+                            <span class="mini-tag">0.200 DT / ticket</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr><th>Vente</th><th>Carte</th><th>Montant</th><th>Solde après</th><th>Heure</th></tr>
+                                </thead>
+                                <tbody id="overview-sales-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: ETUDIANT -->
+            <section id="tab-etudiant" class="panel">
+                <div class="grid-2">
+                    <!-- Carte Etudiante Virtuelle -->
+                    <div class="student-id-card">
+                        <div class="sid-top">
+                            <div class="sid-badge">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                <span>Carte Étudiante</span>
+                            </div>
+                            <span class="proto-chip">gRPC &middot; Port 20013</span>
+                        </div>
+                        <div class="sid-body">
+                            <div>
+                                <div class="sid-name" id="virt-card-name">Sélectionnez une carte</div>
+                                <div class="sid-id" id="virt-card-id">ID : —</div>
+                                <div class="sid-balance-label">Solde disponible</div>
+                                <div class="sid-balance" id="virt-card-balance">— DT</div>
+                                <div class="sid-meta" id="virt-card-meta">Tickets aujourd'hui : — &middot; Dispo : —</div>
+                            </div>
+                            <div class="sid-qr" aria-hidden="true">
+                                <svg viewBox="0 0 36 36" fill="currentColor">
+                                    <rect x="2" y="2" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+                                    <rect x="5" y="5" width="4" height="4"/>
+                                    <rect x="24" y="2" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+                                    <rect x="27" y="5" width="4" height="4"/>
+                                    <rect x="2" y="24" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+                                    <rect x="5" y="27" width="4" height="4"/>
+                                    <rect x="16" y="4" width="4" height="4"/><rect x="16" y="12" width="4" height="4"/>
+                                    <rect x="4" y="16" width="4" height="4"/><rect x="12" y="16" width="8" height="4"/>
+                                    <rect x="24" y="16" width="4" height="4"/><rect x="30" y="16" width="4" height="4"/>
+                                    <rect x="16" y="24" width="4" height="10"/><rect x="24" y="24" width="10" height="4"/><rect x="28" y="30" width="6" height="4"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div id="etu-low-balance-banner" class="low-balance-banner hidden">
+                            Solde faible (&lt; S) : pensez à recharger votre carte !
+                        </div>
+                    </div>
+
+                    <div class="card glass">
+                        <div class="card-title-row">
+                            <span class="card-icon cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                            <h2>Consulter solde &amp; Tests gRPC</h2>
+                        </div>
+                        <form id="form-solde" class="form-stack">
+                            <label>ID Carte
+                                <input type="text" id="etu-solde-id" placeholder="ex: C001" required>
+                            </label>
+                            <div class="row-actions">
+                                <button type="submit" class="btn primary">Consulter solde</button>
+                                <button type="button" id="btn-test-deadline" class="btn secondary">Tester deadline 50ms</button>
+                                <button type="button" id="btn-test-notfound" class="btn secondary">Tester NOT_FOUND</button>
+                            </div>
+                        </form>
+                        <div id="etu-solde-result" class="result-box"></div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card glass">
+                        <div class="card-title-row">
+                            <span class="card-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg></span>
+                            <h2>Acheter un ticket (0.200 DT &middot; At-Most-Once A5)</h2>
+                        </div>
+                        <form id="form-acheter" class="form-stack">
+                            <label>ID Carte
+                                <input type="text" id="etu-achat-id" placeholder="ex: C001" required>
+                            </label>
+                            <label>requestId (UUID)
+                                <div class="input-with-btn">
+                                    <input type="text" id="etu-request-id" placeholder="Généré automatiquement si vide">
+                                    <button type="button" id="btn-new-uuid" class="btn secondary">Nouvel UUID</button>
+                                </div>
+                            </label>
+                            <div class="row-actions">
+                                <button type="submit" class="btn primary">Acheter ticket (0.200 DT)</button>
+                                <button type="button" id="btn-replay-uuid" class="btn warn">Rejouer dernier UUID (A5)</button>
+                            </div>
+                        </form>
+                        <div id="etu-achat-result" class="result-box"></div>
+                    </div>
+
+                    <div class="card glass">
+                        <div class="card-title-row">
+                            <span class="card-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></span>
+                            <h2>Menu du jour reçu (flux gRPC)</h2>
+                        </div>
+                        <div id="etu-menu-box" class="menu-box">Aucun menu publié.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: GESTIONNAIRE -->
+            <section id="tab-gestionnaire" class="panel">
+                <div class="page-hero">
+                    <div>
+                        <h2>Espace Gestionnaire (Java RMI)</h2>
+                        <p class="muted">Créez et rechargez les cartes étudiantes, publiez le menu du jour et gérez les rappels RMI.</p>
+                    </div>
+                    <span class="proto-chip">Java RMI &middot; Port 20012</span>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card glass">
+                        <div class="card-title-row">
+                            <span class="card-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+                            <h2>Créer &amp; Recharger une carte (RMI)</h2>
+                        </div>
+                        <form id="form-creer-carte" class="form-stack">
+                            <label>ID Carte <input type="text" id="gest-new-id" placeholder="ex: C001" required></label>
+                            <label>Nom étudiant <input type="text" id="gest-new-nom" placeholder="ex: Yosra Elkamel" required></label>
+                            <label>Solde initial (DT) <input type="number" step="0.1" min="0" id="gest-new-solde" value="2.200" required></label>
+                            <button type="submit" class="btn primary">Créer carte</button>
+                        </form>
+                        <hr class="sep">
+                        <form id="form-recharger" class="form-stack">
+                            <label>ID Carte <input type="text" id="gest-rech-id" placeholder="ex: C001" required></label>
+                            <label>Montant à ajouter (DT) <input type="number" step="0.1" min="0.1" id="gest-rech-montant" value="1.000" required></label>
+                            <button type="submit" class="btn secondary">Recharger carte</button>
+                        </form>
+                        <div id="gest-carte-result" class="result-box"></div>
+                    </div>
+
+                    <div class="card glass">
+                        <div class="card-title-row">
+                            <span class="card-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+                            <h2>Publier le menu &amp; Alertes RMI (A6)</h2>
+                        </div>
+                        <form id="form-menu" class="form-stack">
+                            <label>Entrée <input type="text" id="gest-entree" value="Salade tunisienne" required></label>
+                            <label>Plat principal <input type="text" id="gest-plat" value="Couscous agneau" required></label>
+                            <label>Dessert <input type="text" id="gest-dessert" value="Orange" required></label>
+                            <button type="submit" class="btn primary">Publier le menu du jour</button>
+                        </form>
+                        <div id="gest-menu-result" class="result-box"></div>
+                        <div class="card-header" style="margin-top:1rem;">
+                            <h3>Dernières alertes RMI</h3>
+                            <button type="button" id="btn-toggle-alertes" class="btn secondary">Se désabonner</button>
+                        </div>
+                        <div id="gest-alerts-box" class="log-box terminal-body compact"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: TOURNIQUET -->
+            <section id="tab-tourniquet" class="panel">
+                <div class="page-hero">
+                    <div>
+                        <h2>Contrôle des Tourniquets (TCP &amp; UDP)</h2>
+                        <p class="muted">Simulez un passage <code>PASSAGE &lt;carte&gt;</code> sur TCP UTF-8 et supervisez la présence UDP en temps réel.</p>
+                    </div>
+                    <span class="proto-chip">TCP 20010 &middot; UDP 20011</span>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card glass">
+                        <div class="card-title-row">
+                            <span class="card-icon cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                            <h2>Simulation de passage (TCP UTF-8)</h2>
+                        </div>
+                        <form id="form-tourniquet" class="form-stack">
+                            <label>ID Carte (envoie PASSAGE &lt;carte&gt;)
+                                <input type="text" id="tourn-carte" placeholder="ex: C001">
+                            </label>
+                            <label>Ou commande brute (ex: PING, PASSAGE)
+                                <input type="text" id="tourn-raw" placeholder="Laisser vide pour PASSAGE <carte>">
+                            </label>
+                            <div class="row-actions">
+                                <button type="submit" class="btn primary">Simuler passage</button>
+                                <button type="button" id="btn-tourn-invalid" class="btn warn">Tester commande invalide (PING)</button>
+                            </div>
+                        </form>
+                        <div id="tourn-result" class="result-box"></div>
+                    </div>
+
+                    <div class="card glass">
+                        <div class="card-title-row">
+                            <span class="card-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg></span>
+                            <h2>Bornes UDP (Heartbeat 2s / Timeout 6s)</h2>
+                        </div>
+                        <p class="muted">Lancez <code>mvn -pl tourniquet exec:java -Dexec.args="T1"</code> pour voir les bornes passer en ligne.</p>
+                        <div id="tourn-gates-grid" class="gates-grid"></div>
+                        <div id="tourn-status-list" class="turnstile-list" style="margin-top:0.75rem;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: LOAD TEST D4 -->
+            <section id="tab-loadtest" class="panel">
+                <div class="page-hero">
+                    <div>
+                        <h2>Supervision &amp; Test de charge (D4)</h2>
+                        <p class="muted">Lance 500 clients concurrents sur threads virtuels Java 21 contre le serveur gRPC et contrôle la cohérence comptable.</p>
+                    </div>
+                    <button type="button" id="btn-run-loadtest" class="btn primary btn-lg">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span>Lancer 500 clients virtuels</span>
+                    </button>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card glass gauge-card">
+                        <div class="gauge-wrap">
+                            <svg class="gauge-svg" viewBox="0 0 120 120">
+                                <circle class="gauge-bg" cx="60" cy="60" r="50"/>
+                                <circle class="gauge-fg" id="d4-gauge-circle" cx="60" cy="60" r="50"/>
+                            </svg>
+                            <div class="gauge-center">
+                                <div class="gauge-val" id="d4-gauge-val">—</div>
+                                <div class="gauge-sub">Cohérence</div>
+                            </div>
+                        </div>
+                        <div class="gauge-info">
+                            <h2>Test de charge D4</h2>
+                            <p class="muted" id="d4-summary-text">Cliquez sur « Lancer 500 clients virtuels » pour mesurer le débit (req/s), la latence p95 et l'absence de double débit.</p>
+                            <div class="progress-track"><div class="progress-bar" id="d4-progress-bar"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="card glass">
+                        <h2>Métriques détaillées</h2>
+                        <div id="loadtest-metrics" class="kpi-grid"></div>
+                        <div id="loadtest-consistency" class="result-box"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
 
 <script src="/app.js"></script>
 </body>
