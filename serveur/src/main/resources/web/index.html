@@ -73,9 +73,11 @@
     <div class="main-wrap">
         <!-- Hero Banner -->
         <header class="hero-banner">
+            <img class="hero-campus-img" src="/img/campus.jpg" alt="" onerror="this.style.display='none'">
+            <div class="hero-overlay" aria-hidden="true"></div>
             <div class="hero-left">
-                <div class="hero-greeting">Bienvenue sur RestOU Connect</div>
-                <p class="hero-sub">Plateforme répartie du restaurant universitaire &middot; Binôme <strong>Yosra Elkamel &amp; Mays Alibi</strong></p>
+                <div class="hero-greeting">Bonjour ! 👋</div>
+                <p class="hero-sub">Bienvenue sur RestOU Connect &middot; Binôme <strong>Yosra Elkamel &amp; Mays Alibi</strong></p>
             </div>
             <div class="hero-right">
                 <span class="server-pill" id="server-status-pill"><span class="pulse-dot"></span>Serveur : En ligne</span>
@@ -94,28 +96,28 @@
                             <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
                             <div><div class="stat-label">Cartes actives</div><div class="stat-value" id="kpi-cards">0</div></div>
                         </div>
-                        <svg class="sparkline" viewBox="0 0 120 26" fill="none"><path d="M2 22 C22 18, 36 10, 56 14 C76 18, 92 6, 118 4" stroke="#4F8CFF" stroke-width="2.2" stroke-linecap="round"/></svg>
+                        <svg class="sparkline" id="spark-cards" viewBox="0 0 120 26" fill="none"></svg>
                     </div>
                     <div class="stat-card kpi-violet">
                         <div class="stat-top">
                             <div class="stat-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg></div>
                             <div><div class="stat-label">Tickets vendus</div><div class="stat-value" id="kpi-sales">0</div></div>
                         </div>
-                        <svg class="sparkline" viewBox="0 0 120 26" fill="none"><path d="M2 20 L24 16 L46 18 L68 10 L90 12 L118 5" stroke="#8B5CF6" stroke-width="2.2" stroke-linecap="round"/></svg>
+                        <svg class="sparkline" id="spark-sales" viewBox="0 0 120 26" fill="none"></svg>
                     </div>
                     <div class="stat-card kpi-emerald">
                         <div class="stat-top">
                             <div class="stat-icon emerald"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
                             <div><div class="stat-label">Solde total</div><div class="stat-value" id="kpi-total-balance">0.000 DT</div></div>
                         </div>
-                        <svg class="sparkline" viewBox="0 0 120 26" fill="none"><path d="M2 22 C28 20, 48 14, 72 15 C92 16, 106 8, 118 4" stroke="#10B981" stroke-width="2.2" stroke-linecap="round"/></svg>
+                        <svg class="sparkline" id="spark-balance" viewBox="0 0 120 26" fill="none"></svg>
                     </div>
                     <div class="stat-card kpi-cyan">
                         <div class="stat-top">
                             <div class="stat-icon cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg></div>
                             <div><div class="stat-label">Tourniquets en ligne</div><div class="stat-value" id="kpi-turnstiles">0 / 0</div></div>
                         </div>
-                        <svg class="sparkline" viewBox="0 0 120 26" fill="none"><path d="M2 14 L30 14 L42 6 L54 20 L66 14 L118 14" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"/></svg>
+                        <svg class="sparkline" id="spark-turnstiles" viewBox="0 0 120 26" fill="none"></svg>
                     </div>
                 </div>
 
@@ -150,22 +152,34 @@
 
                     <div class="card glass">
                         <div class="card-header">
+                            <h2>Activité récente</h2>
+                            <span class="mini-tag">En direct</span>
+                        </div>
+                        <div id="recent-activity-list" class="activity-list">
+                            <div class="muted">Aucune activité récente.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="logs-params-row">
+                    <div class="card glass terminal-card">
+                        <div class="card-header">
+                            <div class="terminal-title">
+                                <div class="win-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                                <h2>Journaux temps réel</h2>
+                            </div>
+                            <span class="sse-pill" id="sse-status"><span class="pulse-dot"></span>Connexion SSE...</span>
+                        </div>
+                        <div id="live-logs" class="log-box terminal-body"></div>
+                    </div>
+
+                    <div class="card glass">
+                        <div class="card-header">
                             <h2>Paramètres du binôme</h2>
                             <span class="mini-tag">Config</span>
                         </div>
                         <div class="kv-grid" id="params-grid"></div>
                     </div>
-                </div>
-
-                <div class="card glass terminal-card">
-                    <div class="card-header">
-                        <div class="terminal-title">
-                            <div class="win-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-                            <h2>Journaux temps réel</h2>
-                        </div>
-                        <span class="sse-pill" id="sse-status"><span class="pulse-dot"></span>Connexion SSE...</span>
-                    </div>
-                    <div id="live-logs" class="log-box terminal-body"></div>
                 </div>
 
                 <div class="grid-2">

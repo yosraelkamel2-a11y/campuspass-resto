@@ -1,5 +1,32 @@
 (() => {
     const state = { lastCardId: "", lastRequestId: "", managerSubscribed: true };
+    const history = { cards: [], sales: [], balance: [], turnstiles: [] };
+    const recentActivity = [];
+
+    function pushHistory(arr, val) {
+        arr.push(Number(val) || 0);
+        if (arr.length > 20) arr.shift();
+    }
+
+    function renderSparkline(svgId, values, color) {
+        const svg = document.getElementById(svgId);
+        if (!svg) return;
+        const hasNonZero = values.some(v => v > 0);
+        if (values.length < 2 || !hasNonZero) {
+            svg.innerHTML = `<line x1="2" y1="20" x2="118" y2="20" stroke="rgba(148,163,184,0.35)" stroke-width="1.8" stroke-linecap="round"/>`;
+            return;
+        }
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const span = max - min;
+        const stepX = 116 / (values.length - 1);
+        const pts = values.map((v, i) => {
+            const x = 2 + i * stepX;
+            const y = span === 0 ? 13 : (22 - ((v - min) / span) * 18);
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+        });
+        svg.innerHTML = `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
 
     // Navigation par onglets (sidebar)
     document.querySelectorAll(".tab").forEach(btn => {
@@ -106,12 +133,22 @@
         `).join("");
     }
 
+    const CUTLERY_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`;
+
     function renderMenuHtml(menu) {
         if (!menu) return "Aucun menu publié pour l'instant.";
         return `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;">
-                <strong>Menu du ${menu.dateJour}</strong>
-                <span class="mini-tag">Publié à ${menu.horodatagePublication}</span>
+            <div class="menu-hero">
+                <div class="menu-thumb">
+                    <img src="/img/plat.jpg" alt="${menu.platPrincipal}" onerror="this.parentElement.innerHTML='${CUTLERY_SVG.replace(/'/g, "\\'")}'">
+                </div>
+                <div style="flex:1;min-width:0;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.4rem;flex-wrap:wrap;">
+                        <strong>${menu.platPrincipal}</strong>
+                        <span class="mini-tag">${menu.dateJour}</span>
+                    </div>
+                    <div class="muted" style="font-size:0.78rem;margin-top:0.2rem;">Publié à ${menu.horodatagePublication}</div>
+                </div>
             </div>
             <div class="menu-courses">
                 <div class="menu-course"><small>Entrée</small><strong>${menu.entree}</strong></div>
@@ -119,6 +156,45 @@
                 <div class="menu-course"><small>Dessert</small><strong>${menu.dessert}</strong></div>
             </div>
         `;
+    }
+
+    function activityMeta(evt) {
+        const cat = (evt.category || "").toUpperCase();
+        const msg = (evt.message || "").toUpperCase();
+        if (evt.level === "WARN" || cat.includes("SOLDE_FAIBLE") || cat.includes("HORS_LIGNE")) {
+            return { cls: "warn", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>` };
+        }
+        if (cat.includes("MENU") || msg.includes("MENU")) {
+            return { cls: "menu", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/></svg>` };
+        }
+        if (cat.includes("TCP") || msg.includes("PASSAGE")) {
+            return { cls: "tcp", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>` };
+        }
+        if (msg.includes("RECHARGE") || msg.includes("CREEE")) {
+            return { cls: "recharge", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>` };
+        }
+        return { cls: "buy", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>` };
+    }
+
+    function renderRecentActivity(events) {
+        const box = document.getElementById("recent-activity-list");
+        if (!box) return;
+        const list = (events || []).slice(-6).reverse();
+        if (list.length === 0) {
+            box.innerHTML = '<div class="muted">Aucune activité récente.</div>';
+            return;
+        }
+        box.innerHTML = list.map(evt => {
+            const meta = activityMeta(evt);
+            const time = ((evt.timestamp || "").split(" ")[1] || evt.timestamp || "").slice(0, 8);
+            return `
+                <div class="activity-item">
+                    <span class="activity-icon ${meta.cls}">${meta.svg}</span>
+                    <div class="activity-body"><div class="activity-text" title="${evt.message}">${evt.message}</div></div>
+                    <span class="activity-time">${time}</span>
+                </div>
+            `;
+        }).join("");
     }
 
     function updateVirtualStudentCard(name, id, balanceDt, bought, lmax, avail, lowAlert) {
@@ -153,6 +229,15 @@
             document.getElementById("kpi-sales").textContent = data.ventes.length;
             document.getElementById("kpi-total-balance").textContent = totalBalance.toFixed(3) + " DT";
             document.getElementById("kpi-turnstiles").textContent = `${onlineTurnstiles} / ${(data.turnstiles || []).length}`;
+
+            pushHistory(history.cards, data.cartes.length);
+            pushHistory(history.sales, data.ventes.length);
+            pushHistory(history.balance, totalBalance);
+            pushHistory(history.turnstiles, onlineTurnstiles);
+            renderSparkline("spark-cards", history.cards, "#4F8CFF");
+            renderSparkline("spark-sales", history.sales, "#8B5CF6");
+            renderSparkline("spark-balance", history.balance, "#10B981");
+            renderSparkline("spark-turnstiles", history.turnstiles, "#22D3EE");
             document.getElementById("sys-variant-tag").textContent = `Binôme G0${cfg.binomeN} · ${cfg.variant}`;
             document.getElementById("sys-ports-summary").textContent = `TCP ${cfg.tcpPort} · UDP ${cfg.udpPort} · RMI ${cfg.rmiPort} · gRPC ${cfg.grpcPort}`;
 
@@ -195,6 +280,10 @@
             if (logBox.children.length === 0 && data.events) {
                 [...data.events].reverse().forEach(evt => logBox.appendChild(createLogElement(evt)));
             }
+            if (recentActivity.length === 0 && data.events) {
+                data.events.slice(-10).forEach(e => recentActivity.push(e));
+            }
+            renderRecentActivity(recentActivity);
         } catch (err) {
             console.error(err);
         }
@@ -210,7 +299,11 @@
         };
         es.onmessage = e => {
             try {
-                appendLog(JSON.parse(e.data));
+                const evt = JSON.parse(e.data);
+                appendLog(evt);
+                recentActivity.push(evt);
+                if (recentActivity.length > 20) recentActivity.shift();
+                renderRecentActivity(recentActivity);
                 refreshState();
             } catch (_) {}
         };

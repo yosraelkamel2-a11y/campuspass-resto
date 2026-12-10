@@ -107,6 +107,7 @@ public class WebDashboardServer {
         httpServer.createContext("/", ex -> serveStatic(ex, "/web/index.html", "text/html; charset=UTF-8"));
         httpServer.createContext("/styles.css", ex -> serveStatic(ex, "/web/styles.css", "text/css; charset=UTF-8"));
         httpServer.createContext("/app.js", ex -> serveStatic(ex, "/web/app.js", "application/javascript; charset=UTF-8"));
+        httpServer.createContext("/img/", this::serveImage);
         httpServer.createContext("/api/state", this::handleState);
         httpServer.createContext("/api/events", this::handleSseEvents);
         httpServer.createContext("/api/etudiant/solde", this::handleEtudiantSolde);
@@ -195,6 +196,17 @@ public class WebDashboardServer {
                 out.write(bytes);
             }
         }
+    }
+
+    private void serveImage(HttpExchange ex) throws IOException {
+        String path = ex.getRequestURI().getPath();
+        if (path == null || path.contains("..") || !path.startsWith("/img/")) {
+            sendJson(ex, 404, "{\"error\":\"Image introuvable\"}");
+            return;
+        }
+        String contentType = path.endsWith(".png") ? "image/png"
+                : (path.endsWith(".webp") ? "image/webp" : "image/jpeg");
+        serveStatic(ex, "/web" + path, contentType);
     }
 
     private void handleState(HttpExchange ex) throws IOException {
